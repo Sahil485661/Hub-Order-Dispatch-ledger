@@ -1,0 +1,35 @@
+{
+  "name": "huborder-server",
+  "version": "1.0.0",
+  "description": "HubOrder & Excel Sync backend (Express, Mongoose, Rules+Gemini Parser, TSV Export, History Import)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/seed/runSeed.js",
+    "smoke:atlas": "node scripts/smokeLiveAtlas.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:parse": "node scripts/testParse.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "fuse.js": "^7.1.0",
+    "helmet": "^8.1.0",
+    "mongoose": "^8.9.5",
+    "multer": "^1.4.5-lts.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0",
+    "vitest": "^3.0.7"
+  }
+}
