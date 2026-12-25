@@ -627,7 +627,7 @@ export function OrdersQueuePage() {
                 className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
               >
                 <Check aria-hidden="true" className="size-3.5" />
-                I pasted these
+                Mark as Pasted
               </button>
 
               <button
