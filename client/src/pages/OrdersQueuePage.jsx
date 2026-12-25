@@ -462,8 +462,8 @@ export function OrdersQueuePage() {
               1. Ingest Telegram Order
             </h2>
             <p className="text-pretty text-xs text-[#5C584F]">
-              Rule-first parsing (with Gemini fallback) &rarr; unit rows (QTY = 1)
-              &rarr; ItemMaster &amp; CityMaster lookup.
+              Parses order messages, maps quantities, and matches items and
+              cities automatically.
             </p>
           </div>
           <button
@@ -573,113 +573,126 @@ export function OrdersQueuePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              disabled={handoffBusy || readyRowCount === 0}
-              title={
-                readyRowCount === 0
-                  ? 'Mark at least one Draft Ready to enable TSV copy'
-                  : 'Copy A-T tab-separated rows'
-              }
-              onClick={() => handleCopyRows('full')}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[#1D4D3E] bg-[#1D4D3E] px-3 py-1.5 text-xs font-bold text-[#FFFDF9] hover:bg-[#153A2E] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Group 1: Clipboard Operations */}
+            <div
+              role="group"
+              aria-label="Clipboard operations"
+              className="flex flex-wrap items-center gap-1.5 rounded-sm border border-[#D6D1C4] bg-[#F6F4EE] p-1"
             >
-              <ClipboardCopy aria-hidden="true" className="size-3.5" />
-              Copy TSV
-            </button>
+              <button
+                type="button"
+                disabled={handoffBusy || readyRowCount === 0}
+                title={
+                  readyRowCount === 0
+                    ? 'Mark at least one Draft Ready to enable TSV copy'
+                    : 'Copy A-T tab-separated rows'
+                }
+                onClick={() => handleCopyRows('full')}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#1D4D3E] bg-[#1D4D3E] px-3 py-1.5 text-xs font-bold text-[#FFFDF9] hover:bg-[#153A2E] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                <ClipboardCopy aria-hidden="true" className="size-3.5" />
+                Copy TSV
+              </button>
 
-            <button
-              type="button"
-              disabled={handoffBusy || readyRowCount === 0}
-              title="Copy Columns A through R only (skips S)"
-              onClick={() => handleCopyRows('ar')}
-              className="rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#F6F4EE] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              <button
+                type="button"
+                disabled={handoffBusy || readyRowCount === 0}
+                title="Copy Columns A through R only (skips S)"
+                onClick={() => handleCopyRows('ar')}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                Copy A–R
+              </button>
+
+              <button
+                type="button"
+                disabled={handoffBusy || readyRowCount === 0}
+                title="Copy Column T (Partner) only"
+                onClick={() => handleCopyRows('t')}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                Copy T
+              </button>
+
+              <button
+                type="button"
+                disabled={handoffBusy || readyRowCount === 0}
+                title={
+                  readyRowCount === 0
+                    ? 'No unpasted Ready rows to confirm'
+                    : 'Mark copied Ready rows as Pasted'
+                }
+                onClick={handleConfirmPasted}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                <Check aria-hidden="true" className="size-3.5" />
+                I pasted these
+              </button>
+
+              <button
+                type="button"
+                disabled={handoffBusy || !lastBatch}
+                title={
+                  lastBatch
+                    ? `Undo latest paste batch (${lastBatch.rowCount} rows)`
+                    : 'No pasted batch to undo'
+                }
+                onClick={handleUndoLastPaste}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                <RotateCcw aria-hidden="true" className="size-3.5" />
+                Undo last paste
+              </button>
+            </div>
+
+            {/* Group 2: File Export & Catalog */}
+            <div
+              role="group"
+              aria-label="File export"
+              className="flex flex-wrap items-center gap-1.5 rounded-sm border border-[#D6D1C4] bg-[#F6F4EE] p-1"
             >
-              Copy A–R
-            </button>
+              <button
+                type="button"
+                disabled={handoffBusy}
+                onClick={handleDownloadMasterExcel}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                <FileSpreadsheet aria-hidden="true" className="size-3.5" />
+                Download .xlsx
+              </button>
 
-            <button
-              type="button"
-              disabled={handoffBusy || readyRowCount === 0}
-              title="Copy Column T (Partner) only"
-              onClick={() => handleCopyRows('t')}
-              className="rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#F6F4EE] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
-            >
-              Copy T
-            </button>
+              <input
+                ref={appendFileRef}
+                id="append-master-file"
+                type="file"
+                accept=".xlsx"
+                aria-label="Append to master file (.xlsx)"
+                onChange={handleAppendUploadedMaster}
+                className="sr-only"
+              />
+              <button
+                type="button"
+                disabled={
+                  handoffBusy ||
+                  (readyRowCount === 0 && (!includeDraftsInExcel || draftRowCount === 0))
+                }
+                onClick={() => appendFileRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                <Upload aria-hidden="true" className="size-3.5" />
+                Append to .xlsx
+              </button>
 
-            <button
-              type="button"
-              disabled={handoffBusy || readyRowCount === 0}
-              title={
-                readyRowCount === 0
-                  ? 'No unpasted Ready rows to confirm'
-                  : 'Mark copied Ready rows as Pasted'
-              }
-              onClick={handleConfirmPasted}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[#1C1B18] bg-[#1C1B18] px-3 py-1.5 text-xs font-bold text-[#FFFDF9] hover:bg-[#33302A] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
-            >
-              <Check aria-hidden="true" className="size-3.5" />
-              I pasted these
-            </button>
-
-            <button
-              type="button"
-              disabled={handoffBusy || !lastBatch}
-              title={
-                lastBatch
-                  ? `Undo latest paste batch (${lastBatch.rowCount} rows)`
-                  : 'No pasted batch to undo'
-              }
-              onClick={handleUndoLastPaste}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[#B45309] bg-[#FEF8E6] px-2.5 py-1.5 text-xs font-semibold text-[#78350F] hover:bg-[#FDE68A] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
-            >
-              <RotateCcw aria-hidden="true" className="size-3.5" />
-              Undo last paste
-            </button>
-
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-[#C7C1B2]" />
-
-            <button
-              type="button"
-              disabled={handoffBusy}
-              onClick={handleDownloadMasterExcel}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-3 py-1.5 text-xs font-bold text-[#1C1B18] hover:bg-[#F6F4EE] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
-            >
-              <FileSpreadsheet aria-hidden="true" className="size-3.5 text-[#1D4D3E]" />
-              Download .xlsx
-            </button>
-
-            <input
-              ref={appendFileRef}
-              id="append-master-file"
-              type="file"
-              accept=".xlsx"
-              onChange={handleAppendUploadedMaster}
-              className="sr-only"
-            />
-            <button
-              type="button"
-              disabled={
-                handoffBusy ||
-                (readyRowCount === 0 && (!includeDraftsInExcel || draftRowCount === 0))
-              }
-              onClick={() => appendFileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#F6F4EE] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
-            >
-              <Upload aria-hidden="true" className="size-3.5" />
-              Append to .xlsx
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setItemModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#F6F4EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
-            >
-              <Tag aria-hidden="true" className="size-3.5 text-[#1D4D3E]" />
-              Edit Item Codes
-            </button>
+              <button
+                type="button"
+                onClick={() => setItemModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#B8B1A2] bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#1C1B18] hover:bg-[#EFECE4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+              >
+                <Tag aria-hidden="true" className="size-3.5" />
+                Edit Item Codes
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1115,37 +1128,95 @@ export function OrdersQueuePage() {
                         <td className="border-r border-[#D6D1C4] px-3 py-2 font-mono whitespace-nowrap text-[#3F3C35]">
                           {order.consignmentNo || '—'}
                         </td>
-                        <td className="border-r border-[#D6D1C4] px-3 py-2">
-                          <div className="flex flex-wrap gap-1">
-                            {(order.needsReview || order.parserMeta?.usedFallback) && (
-                              <span className="rounded-sm border border-[#B45309] bg-[#FEF8E6] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]">
-                                Check carefully
-                              </span>
-                            )}
-                            {issues.unmappedCity && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-[#B45309] bg-[#FEF8E6] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]">
-                                <AlertTriangle aria-hidden="true" className="size-3" />
-                                City Needed
-                              </span>
-                            )}
-                            {issues.unmappedRows > 0 && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-[#B45309] bg-[#FEF8E6] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]">
-                                <AlertTriangle aria-hidden="true" className="size-3" />
-                                {issues.unmappedRows} Unmapped
-                              </span>
-                            )}
-                            {issues.duplicateCount > 0 && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-[#B91C1C] bg-[#FDF2F2] px-1.5 py-0.5 text-[11px] font-semibold text-[#7F1D1D]">
-                                <AlertTriangle aria-hidden="true" className="size-3" />
-                                Dup Serial
-                              </span>
-                            )}
-                            {issues.missingSerials > 0 && order.status === 'DRAFT' && (
-                              <span className="rounded-sm border border-[#D6D1C4] bg-[#EFECE4] px-1.5 py-0.5 text-[11px] text-[#3F3C35]">
-                                {issues.missingSerials} Serial Pending
-                              </span>
-                            )}
-                          </div>
+                        <td className="border-r border-[#D6D1C4] px-3 py-2 whitespace-nowrap">
+                          {(() => {
+                            const flags = [];
+                            if (order.needsReview || order.parserMeta?.usedFallback) {
+                              flags.push({
+                                key: 'review',
+                                label: 'Check carefully',
+                                icon: false,
+                                className:
+                                  'rounded-sm border border-[#B45309] bg-[#FEF8E6] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]',
+                              });
+                            }
+                            if (issues.unmappedCity) {
+                              flags.push({
+                                key: 'city',
+                                label: 'City Needed',
+                                icon: true,
+                                className:
+                                  'inline-flex items-center gap-1 rounded-sm border border-[#B45309] bg-[#FEF8E6] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]',
+                              });
+                            }
+                            if (issues.unmappedRows > 0) {
+                              flags.push({
+                                key: 'unmapped',
+                                label: `${issues.unmappedRows} Unmapped`,
+                                icon: true,
+                                className:
+                                  'inline-flex items-center gap-1 rounded-sm border border-[#B45309] bg-[#FEF8E6] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]',
+                              });
+                            }
+                            if (issues.duplicateCount > 0) {
+                              flags.push({
+                                key: 'dup',
+                                label: 'Dup Serial',
+                                icon: true,
+                                className:
+                                  'inline-flex items-center gap-1 rounded-sm border border-[#B91C1C] bg-[#FDF2F2] px-1.5 py-0.5 text-[11px] font-semibold text-[#7F1D1D]',
+                              });
+                            }
+                            if (issues.missingSerials > 0 && order.status === 'DRAFT') {
+                              flags.push({
+                                key: 'serials',
+                                label: `${issues.missingSerials} Serial Pending`,
+                                icon: false,
+                                className:
+                                  'rounded-sm border border-[#D6D1C4] bg-[#EFECE4] px-1.5 py-0.5 text-[11px] text-[#3F3C35]',
+                              });
+                            }
+
+                            const visibleFlags = flags.slice(0, 2);
+                            const overflowFlags = flags.slice(2);
+                            const overflowText = overflowFlags
+                              .map((f) => f.label)
+                              .join(', ');
+
+                            return (
+                              <div className="flex items-center gap-1 whitespace-nowrap">
+                                {visibleFlags.map((flag) => (
+                                  <span key={flag.key} className={flag.className}>
+                                    {flag.icon && (
+                                      <AlertTriangle
+                                        aria-hidden="true"
+                                        className="size-3"
+                                      />
+                                    )}
+                                    {flag.label}
+                                  </span>
+                                ))}
+                                {overflowFlags.length > 0 && (
+                                  <span className="group relative inline-flex">
+                                    <button
+                                      type="button"
+                                      title={overflowText}
+                                      aria-label={`${overflowFlags.length} more flags: ${overflowText}`}
+                                      className="rounded-sm border border-[#B8B1A2] bg-[#F6F4EE] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#3F3C35] hover:bg-[#EFECE4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4D3E]"
+                                    >
+                                      +{overflowFlags.length} more
+                                    </button>
+                                    <span
+                                      role="tooltip"
+                                      className="pointer-events-none invisible absolute bottom-full left-0 z-20 mb-1 whitespace-nowrap rounded-sm border border-[#1C1B18] bg-[#FFFDF9] px-2 py-1 text-[11px] font-medium text-[#1C1B18] group-hover:visible group-focus-within:visible"
+                                    >
+                                      {overflowText}
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
